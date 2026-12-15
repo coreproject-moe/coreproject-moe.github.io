@@ -24,7 +24,7 @@
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"sass": "^1.108.2",
 		"svelte": "^5.60.2",
-		"svelte-check": "^4.7.9",
+		"svelte-check": "^4.8.0",
 		"terser": "^5.51.4",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.1"
