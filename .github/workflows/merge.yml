@@ -1,10 +1,12 @@
 name: Merge
 
-on: [push]
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   "build-frontend":
@@ -26,15 +28,23 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     needs: ["build-frontend"]
-    if: github.actor == 'dependabot[bot]' # Detect that the PR author is dependabot
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+      pull-requests: write
     concurrency:
       group: merge
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-
       - name: Enable auto-merge for Dependabot PRs
-        run: gh pr merge --auto --merge "$PR_URL" # Use Github CLI to merge automatically the PR
+        run: |
+          auto_merge_allowed=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.allow_auto_merge')
+          if [[ "$auto_merge_allowed" == 'false' ]]; then
+            echo '::notice::Dependabot auto-merge skipped because the repository has auto-merge disabled.'
+            exit 0
+          fi
+          gh pr merge --auto --merge --match-head-commit "$PR_HEAD_SHA" "$PR_URL"
         env:
-          PR_URL: ${{github.event.pull_request.html_url}}
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
